@@ -56,7 +56,7 @@ class ListHandoffsTests(unittest.TestCase):
             entries = json.loads(result.stdout)["handoffs"]
             self.assertEqual(len(entries), 2)
             self.assertTrue(any(entry["file"] == str(valid) and entry["valid"] for entry in entries))
-            self.assertTrue(any(entry["file"] == str(bad) and entry["status"] == "invalid" for entry in entries))
+            self.assertTrue(any(entry["file"] == str(bad.resolve()) and entry["status"] == "invalid" for entry in entries))
 
     def test_structurally_invalid_handoff_is_labeled_invalid(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
