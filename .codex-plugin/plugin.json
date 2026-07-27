@@ -1,0 +1,24 @@
+{
+  "name": "codex-handoff-skill",
+  "version": "0.1.0",
+  "description": "Create, validate, list, and safely resume verifiable Codex session handoffs.",
+  "author": {
+    "name": "Contributors"
+  },
+  "license": "MIT",
+  "keywords": ["codex", "handoff", "context-management", "developer-tools"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Handoff",
+    "shortDescription": "Create and resume verified session handoffs.",
+    "longDescription": "Preserve task goals, repository state, evidence, risks, and next actions across Codex sessions and computers.",
+    "developerName": "Contributors",
+    "category": "Productivity",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": [
+      "Create a verified handoff for this task.",
+      "Resume safely from the latest handoff.",
+      "Check this handoff for secrets and staleness."
+    ]
+  }
+}

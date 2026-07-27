@@ -1,0 +1,4 @@
+interface:
+  display_name: "编写 Codex 交接文档"
+  short_description: "创建、检查并恢复可验证的 Codex 会话交接文档"
+  default_prompt: "Use $write-codex-handoff to create or resume a verified handoff for this task."
