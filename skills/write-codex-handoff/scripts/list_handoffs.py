@@ -103,6 +103,8 @@ def list_entries(output_dir: Path, workspace: Path, max_age_hours: float) -> lis
 def main(argv: list[str] | None = None) -> int:
     """Run the command-line program."""
 
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     if args.limit < 1 or args.max_age_hours < 0:
         print("error: --limit must be positive and --max-age-hours non-negative", file=sys.stderr)

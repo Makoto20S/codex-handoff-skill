@@ -93,6 +93,8 @@ def exclusive_write(output_dir: Path, topic: str, content: str) -> Path:
 def main(argv: list[str] | None = None) -> int:
     """Run the command-line program."""
 
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     workspace = args.workspace.expanduser().resolve()
     if not workspace.is_dir():

@@ -152,6 +152,8 @@ def install(source: Path, destination: Path, mode: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     """Run the command-line installer."""
 
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     source = source_skill().resolve()
     valid, message = validate_skill(source)

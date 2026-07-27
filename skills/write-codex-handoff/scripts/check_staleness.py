@@ -133,6 +133,8 @@ def evaluate_staleness(
 def main(argv: list[str] | None = None) -> int:
     """Run the command-line program."""
 
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     args = build_parser().parse_args(argv)
     if args.max_age_hours < 0:
         print("error: --max-age-hours must be non-negative", file=sys.stderr)
