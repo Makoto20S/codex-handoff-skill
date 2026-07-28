@@ -12,11 +12,23 @@ from pathlib import Path
 from _support import INSTALL, run_python
 
 
-def run_python_with_env(env: dict[str, str], *args: object) -> subprocess.CompletedProcess[str]:
-    """Run the installer with a custom environment to isolate HOME."""
+def run_python_isolated_home(home_dir: Path, *args: object) -> subprocess.CompletedProcess[str]:
+    """Run the installer with HOME isolated so personal installs never touch the real home.
+
+    Python's ``Path.home()`` resolves differently per platform: on POSIX it
+    reads ``HOME``; on Windows it reads ``USERPROFILE`` first, then falls back
+    to ``HOMEDRIVE``+``HOMEPATH``. Setting only ``HOME`` leaves the Windows
+    personal install pointing at the real user directory (observed failing on
+    windows-latest). We therefore set ``HOME`` and ``USERPROFILE`` together and
+    clear the Windows drive/path pair so the isolated path wins everywhere.
+    """
 
     process_env = os.environ.copy()
-    process_env.update({k: str(v) for k, v in env.items()})
+    home_str = str(home_dir)
+    process_env["HOME"] = home_str
+    process_env["USERPROFILE"] = home_str
+    process_env.pop("HOMEDRIVE", None)
+    process_env.pop("HOMEPATH", None)
     return subprocess.run(
         [sys.executable, str(INSTALL), *(str(item) for item in args)],
         cwd=str(INSTALL.parent.parent),
@@ -34,8 +46,8 @@ class InstallClaudePersonalTests(unittest.TestCase):
 
     def test_claude_personal_dry_run_targets_home_claude(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            result = run_python_with_env(
-                {"HOME": temporary},
+            result = run_python_isolated_home(
+                Path(temporary),
                 "--target",
                 "user",
                 "--host",
@@ -52,8 +64,8 @@ class InstallClaudePersonalTests(unittest.TestCase):
 
     def test_claude_personal_install_writes_under_isolated_home(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            result = run_python_with_env(
-                {"HOME": temporary},
+            result = run_python_isolated_home(
+                Path(temporary),
                 "--target",
                 "user",
                 "--host",
@@ -68,13 +80,13 @@ class InstallClaudePersonalTests(unittest.TestCase):
 
     def test_claude_personal_does_not_overwrite_by_default(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            first = run_python_with_env({"HOME": temporary}, "--target", "user", "--host", "claude")
+            first = run_python_isolated_home(Path(temporary), "--target", "user", "--host", "claude")
             self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
             skill_file = (
                 Path(temporary) / ".claude" / "skills" / "write-codex-handoff" / "SKILL.md"
             )
             original = skill_file.read_text(encoding="utf-8")
-            second = run_python_with_env({"HOME": temporary}, "--target", "user", "--host", "claude")
+            second = run_python_isolated_home(Path(temporary), "--target", "user", "--host", "claude")
             self.assertEqual(second.returncode, 1)
             self.assertIn("already exists", second.stderr)
             self.assertEqual(skill_file.read_text(encoding="utf-8"), original)
@@ -82,11 +94,11 @@ class InstallClaudePersonalTests(unittest.TestCase):
     def test_claude_personal_force_creates_backup(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             self.assertEqual(
-                run_python_with_env({"HOME": temporary}, "--target", "user", "--host", "claude").returncode,
+                run_python_isolated_home(Path(temporary), "--target", "user", "--host", "claude").returncode,
                 0,
             )
-            forced = run_python_with_env(
-                {"HOME": temporary}, "--target", "user", "--host", "claude", "--force"
+            forced = run_python_isolated_home(
+                Path(temporary), "--target", "user", "--host", "claude", "--force"
             )
             self.assertEqual(forced.returncode, 0, forced.stdout + forced.stderr)
             skills_dir = Path(temporary) / ".claude" / "skills"
