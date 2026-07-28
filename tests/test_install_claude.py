@@ -21,10 +21,17 @@ def run_python_isolated_home(home_dir: Path, *args: object) -> subprocess.Comple
     personal install pointing at the real user directory (observed failing on
     windows-latest). We therefore set ``HOME`` and ``USERPROFILE`` together and
     clear the Windows drive/path pair so the isolated path wins everywhere.
+
+    ``home_dir`` is resolved to its canonical form before being exported,
+    because ``tempfile`` on Windows returns a DOS 8.3 short name (e.g.
+    ``RUNNER~1`` for ``runneradmin``) while the installer's ``Path.home()``
+    resolves to the full name. Comparing those strings directly fails even
+    though both point at the same directory.
     """
 
+    resolved = home_dir.resolve()
     process_env = os.environ.copy()
-    home_str = str(home_dir)
+    home_str = str(resolved)
     process_env["HOME"] = home_str
     process_env["USERPROFILE"] = home_str
     process_env.pop("HOMEDRIVE", None)
@@ -58,7 +65,10 @@ class InstallClaudePersonalTests(unittest.TestCase):
             self.assertIn("DRY RUN", result.stdout)
             self.assertIn("host=claude", result.stdout)
             # The destination must point at ~/.claude/skills within the isolated HOME.
-            expected = str(Path(temporary) / ".claude" / "skills" / "write-codex-handoff")
+            # Resolve to a canonical path: on Windows the temp dir is a DOS 8.3
+            # short name (RUNNER~1) while the installer prints the full name, so a
+            # raw string compare would fail even though both refer to the same dir.
+            expected = str((Path(temporary) / ".claude" / "skills" / "write-codex-handoff").resolve())
             self.assertIn(expected, result.stdout)
             self.assertFalse((Path(temporary) / ".claude").exists())
 
@@ -126,7 +136,10 @@ class InstallClaudeProjectTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("DRY RUN", result.stdout)
             self.assertFalse((project / ".claude").exists())
-            self.assertIn(str(project / ".claude" / "skills" / "write-codex-handoff"), result.stdout)
+            self.assertIn(
+                str((project / ".claude" / "skills" / "write-codex-handoff").resolve()),
+                result.stdout,
+            )
 
     def test_claude_project_install_lands_in_dot_claude_skills(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
