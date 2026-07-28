@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/claude-plugin.json",
+  "name": "codex-handoff-skill",
+  "displayName": "Session Handoff",
+  "version": "0.2.0",
+  "description": "Create, validate, list, and safely resume verified session handoffs across chats, computers, workspaces, and development stages.",
+  "author": {
+    "name": "Contributors"
+  },
+  "license": "MIT",
+  "keywords": ["handoff", "context-management", "developer-tools", "claude-code", "codex"],
+  "skills": "./skills/",
+  "defaultEnabled": true
+}

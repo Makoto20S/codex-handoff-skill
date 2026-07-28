@@ -18,9 +18,15 @@ SKILL_NAME = "write-codex-handoff"
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line parser."""
 
-    parser = argparse.ArgumentParser(description="Install the write-codex-handoff Codex skill.")
+    parser = argparse.ArgumentParser(description="Install the write-codex-handoff skill.")
     parser.add_argument("--target", choices=("user", "project"), default="user")
     parser.add_argument("--project", type=Path, help="Project root for --target project.")
+    parser.add_argument(
+        "--host",
+        choices=("codex", "claude"),
+        default="codex",
+        help="Host install layout: codex (~/.codex or .agents/skills) or claude (~/.claude or .claude/skills).",
+    )
     parser.add_argument("--mode", choices=("copy", "symlink"), default="copy")
     parser.add_argument("--dry-run", action="store_true", help="Describe actions without writing.")
     parser.add_argument("--force", action="store_true", help="Back up and replace an existing install.")
@@ -39,14 +45,23 @@ def source_skill() -> Path:
     return repository_root() / "skills" / SKILL_NAME
 
 
-def destination_for(target: str, project: Path | None) -> Path:
-    """Resolve the user or project installation destination."""
+def destination_for(target: str, project: Path | None, host: str = "codex") -> Path:
+    """Resolve the user or project installation destination for a host.
+
+    Codex personal scope uses $CODEX_HOME or ~/.codex; project scope uses
+    .agents/skills. Claude Code personal scope uses ~/.claude (Claude has no
+    CLAUDE_HOME equivalent); project scope uses .claude/skills.
+    """
 
     if target == "project":
         root = (project or Path.cwd()).expanduser().resolve()
-        return root / ".agents" / "skills" / SKILL_NAME
-    codex_home = os.environ.get("CODEX_HOME")
-    base = Path(codex_home).expanduser() if codex_home else Path.home() / ".codex"
+        layout = ".agents" if host == "codex" else ".claude"
+        return root / layout / "skills" / SKILL_NAME
+    if host == "claude":
+        base = Path.home() / ".claude"
+    else:
+        codex_home = os.environ.get("CODEX_HOME")
+        base = Path(codex_home).expanduser() if codex_home else Path.home() / ".codex"
     return base.resolve() / "skills" / SKILL_NAME
 
 
@@ -160,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     if not valid:
         print(f"error: source skill is invalid: {message}", file=sys.stderr)
         return 2
-    destination = destination_for(args.target, args.project)
+    destination = destination_for(args.target, args.project, args.host)
     exists = destination.exists() or destination.is_symlink()
     if exists and not args.force:
         print(f"error: destination already exists: {destination}", file=sys.stderr)
@@ -169,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     backup: Path | None = backup_path(destination) if exists else None
     if args.dry_run:
-        print(f"DRY RUN: install {source} -> {destination} using {args.mode}")
+        print(f"DRY RUN: install {source} -> {destination} using {args.mode} (host={args.host})")
         if backup is not None:
             print(f"DRY RUN: back up existing destination to {backup}")
         return 0
@@ -195,7 +210,10 @@ def main(argv: list[str] | None = None) -> int:
     if backup is not None:
         print(f"Previous installation backed up to: {backup}")
     print(f"Validation: {installed_message}")
-    print(f"Example: Use ${SKILL_NAME} to create a verified handoff for this task.")
+    if args.host == "claude":
+        print(f"Example: Use /{SKILL_NAME} to create a verified handoff for this task.")
+    else:
+        print(f"Example: Use ${SKILL_NAME} to create a verified handoff for this task.")
     return 0
 
 

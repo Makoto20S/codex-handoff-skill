@@ -23,5 +23,9 @@ jobs:
         run: python -m unittest discover -s tests -v
         env:
           PYTHONIOENCODING: utf-8
+      - name: Validate Claude Code plugin manifest
+        run: python tools/validate_claude_manifest.py
+        env:
+          PYTHONIOENCODING: utf-8
       - name: Compile Python files
         run: python -m compileall skills tools tests

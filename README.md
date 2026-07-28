@@ -4,6 +4,19 @@
 
 The runtime scripts use only the Python 3.10+ standard library and work on Linux, macOS, and Windows. Git information is optional; non-Git workspaces degrade to an explicit `unknown` state.
 
+## Hosts
+
+The skill runs under both **Codex** and **Claude Code**. The `scripts/` runtime and `references/` guidance are shared and host-agnostic; only the install path and the way a script path is resolved differ by host.
+
+| Host | Personal scope | Project scope | Script path |
+|---|---|---|---|
+| Codex | `$CODEX_HOME/skills/` (or `~/.codex/skills/`) | `.agents/skills/` | `scripts/<script>` (skill dir is the working directory) |
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` | `${CLAUDE_SKILL_DIR}/scripts/<script>` |
+
+The `.codex-plugin/plugin.json` wrapper is the Codex plugin packaging; `.claude-plugin/plugin.json` is the Claude Code plugin packaging. Both point `skills` at the same shared `skills/` directory.
+
+The literal `Codex` word in the generated handoff title (`# Codex Handoff:`), the metadata marker, and the default `.codex/handoffs/` directory are historical naming from the original host. They do not block Claude Code use; renaming them is tracked as a future schema bump so existing handoff files keep validating.
+
 ## Capabilities
 
 - **CREATE** — create a non-overwriting handoff with timezone-aware metadata and sanitized Git state.
@@ -32,18 +45,43 @@ python tools/install_skill.py --target project --project /path/to/repository
 
 This installs under the selected project's `.agents/skills/write-codex-handoff/` directory.
 
-Other installer modes:
+### Claude Code
+
+Install for yourself (personal scope, all projects):
+
+```text
+python tools/install_skill.py --target user --host claude
+```
+
+This installs to `~/.claude/skills/write-codex-handoff/`. Claude Code has no `CLAUDE_HOME` equivalent, so the personal path is fixed at `~/.claude/`.
+
+Install into one project (project scope):
+
+```text
+python tools/install_skill.py --target project --host claude --project /path/to/repository
+```
+
+This installs under the selected project's `.claude/skills/write-codex-handoff/` directory. Invoke the skill with `/write-codex-handoff` in Claude Code.
+
+Alternatively, load the skill as a Claude Code plugin from a local clone: the `.claude-plugin/plugin.json` wrapper points `skills` at the shared `skills/` directory, so the plugin can be added through Claude Code's plugin command without copying files.
+
+### Installer modes
+
+The `--host` flag selects the install layout (`codex`, the default, or `claude`). It combines with any target and mode:
 
 ```text
 python tools/install_skill.py --mode copy
 python tools/install_skill.py --mode symlink
 python tools/install_skill.py --dry-run
 python tools/install_skill.py --force
+python tools/install_skill.py --host claude --target user --dry-run
 ```
 
 The installer does not overwrite an existing installation by default. `--force` first moves the existing directory to a timestamped sibling backup. On Windows, use `--mode copy` if directory symlink permissions are unavailable.
 
-The repository also contains a valid `.codex-plugin/plugin.json` wrapper for plugin packaging. A marketplace file is not required to clone and install the standalone Skill, so this repository does not modify a personal or project marketplace automatically.
+The repository also contains valid `.codex-plugin/plugin.json` and `.claude-plugin/plugin.json` wrappers for plugin packaging. A marketplace file is not required to clone and install the standalone Skill, so this repository does not modify a personal or project marketplace automatically.
+
+> opencode support is not yet wired up. The opencode custom-command model differs enough (flat `.md` command files, no frontmatter, no per-command tool restrictions) that it needs a separate shim, and the active opencode repository should be confirmed first.
 
 ## Use
 
@@ -134,6 +172,7 @@ CI runs the standard-library tests and compilation checks on Linux, macOS, and W
 
 ```text
 .
+├── .claude-plugin/plugin.json
 ├── .codex-plugin/plugin.json
 ├── .github/workflows/ci.yml
 ├── skills/write-codex-handoff/

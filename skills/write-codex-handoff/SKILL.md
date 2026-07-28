@@ -7,6 +7,15 @@ description: Create, validate, list, and safely resume verified Codex session ha
 
 Preserve task state as a concise, evidence-labeled checkpoint without copying hidden reasoning, system prompts, secrets, or a full transcript. Select exactly one mode from the user's current intent: `CREATE`, `RESUME`, `CHECK`, or `LIST`.
 
+## Host portability
+
+This Skill runs under both Codex and Claude Code. The runtime scripts in `scripts/` and the guidance in `references/` are shared and host-agnostic; only the way a script path is resolved differs by host:
+
+- Under Codex, the skill directory is the working directory, so the commands in this document use relative paths such as `scripts/create_handoff.py` directly.
+- Under Claude Code, resolve the same scripts through the skill directory placeholder: `${CLAUDE_SKILL_DIR}/scripts/create_handoff.py`. Claude Code substitutes `${CLAUDE_SKILL_DIR}` with the directory that contains this `SKILL.md`.
+
+When a command in this document says `python scripts/<script>`, run it as `python scripts/<script>` under Codex and `python ${CLAUDE_SKILL_DIR}/scripts/<script>` under Claude Code. The `references/*.md` paths work unchanged on both hosts because the model reads them relative to the skill directory.
+
 ## Load the relevant guidance
 
 - Read [references/evidence-model.md](references/evidence-model.md) before writing or interpreting claims.

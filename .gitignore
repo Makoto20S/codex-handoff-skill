@@ -12,3 +12,5 @@ dist/
 .DS_Store
 Thumbs.db
 .codex/handoffs/
+# Claude Code session memory must never be committed to the skill repo.
+memory/
