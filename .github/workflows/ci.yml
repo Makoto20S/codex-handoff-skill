@@ -24,40 +24,7 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
       - name: Validate Claude Code plugin manifest
-        run: |
-          python - <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-          manifest = Path(".claude-plugin/plugin.json")
-          data = json.loads(manifest.read_text(encoding="utf-8"))
-          for key in ("name", "skills"):
-              if key not in data:
-                  print(f"manifest missing required key: {key}")
-                  sys.exit(1)
-          if not data["name"]:
-              print("manifest name must be non-empty")
-              sys.exit(1)
-          skills_dir = Path(data["skills"].strip("./"))
-          skill = skills_dir / "write-codex-handoff"
-          skill_file = skill / "SKILL.md"
-          if not skill_file.is_file():
-              print(f"SKILL.md not found at {skill_file}")
-              sys.exit(1)
-          text = skill_file.read_text(encoding="utf-8")
-          if not text.startswith("---\n"):
-              print("SKILL.md frontmatter is missing")
-              sys.exit(1)
-          end = text.find("\n---\n", 4)
-          if end < 0:
-              print("SKILL.md frontmatter is unterminated")
-              sys.exit(1)
-          frontmatter = text[4:end]
-          if "name: write-codex-handoff" not in frontmatter or "description:" not in frontmatter:
-              print("SKILL.md name or description is invalid")
-              sys.exit(1)
-          print(f"Claude manifest OK: {data['name']} -> {skill}")
-          PY
+        run: python tools/validate_claude_manifest.py
         env:
           PYTHONIOENCODING: utf-8
       - name: Compile Python files
